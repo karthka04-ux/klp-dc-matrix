@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KLP Global Enterprises - DC Matrix & Invoice</title>
+<style>
+  :root { --primary: #0f4c81; --secondary: #1b6ca8; --bg: #f4f7fa; --card: #ffffff; --border: #cbd5e1; --accent: #15803d; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 12px; background: var(--bg); color: #0f172a; }
+  .header { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #fff; padding: 14px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .header h1 { margin: 0; font-size: 18px; }
+  .header p { margin: 4px 0 0; font-size: 12px; opacity: 0.9; }
+  .cloud-pill { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.35); padding: 6px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tab-btn { padding: 10px 14px; border: 1.5px solid var(--primary); border-radius: 8px; background: #fff; color: var(--primary); font-weight: 700; cursor: pointer; font-size: 13px; }
+  .tab-btn.active { background: var(--primary); color: #fff; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--primary); margin-bottom: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .action-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .field { flex: 1; min-width: 140px; margin-bottom: 10px; }
+  label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: #334155; }
+  input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #f8fafc; }
+  .btn { padding: 10px 14px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .btn-sm { padding: 6px 10px; font-size: 12px; }
+  .btn-xs { padding: 4px 8px; font-size: 11px; }
+  .btn-primary { background: var(--secondary); color: #fff; }
+  .btn-success { background: var(--accent); color: #fff; }
+  .btn-excel { background: #0f766e; color: #fff; }
+  .btn-warn { background: #d97706; color: #fff; }
+  .btn-muted { background: #64748b; color: #fff; }
+  .btn-danger { background: #dc2626; color: #fff; padding: 4px 8px; font-size: 11px; }
+  .table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border: 1px solid #e2e8f0; padding: 7px 8px; text-align: right; white-space: nowrap; }
+  th { background: #e0f2fe; color: #0f172a; font-weight: 700; text-align: center; }
+  td:first-child, td:nth-child(2), td:nth-child(3), th:first-child, th:nth-child(2), th:nth-child(3) { text-align: left; }
+  tfoot td { background: #f1f5f9; font-weight: 800; color: var(--primary); }
+  .row-total { font-weight: 800; background: #f8fafc; color: var(--primary); }
+  .inv-box { background: #fff; border: 1.5px solid #334155; padding: 18px; border-radius: 8px; }
+  .inv-head { text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; }
+  .inv-head h2 { margin: 0; font-size: 18px; }
+  .inv-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+  .edit-banner { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 8px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; margin-bottom: 10px; display: none; justify-content: space-between; align-items: center; }
+  .safety-note { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 8px 10px; border-radius: 8px; font-size: 12px; margin-top: 8px; }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: center; justify-content: center; padding: 12px; z-index: 999; }
+  .modal-backdrop.open { display: flex; }
+  .modal-card { background: #fff; border-radius: 12px; width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; padding: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+  .modal-title { font-size: 15px; font-weight: 700; color: var(--primary); border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .modal-item-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .modal-item-row input { padding: 7px 8px; font-size: 13px; }
+
+  body.printing-box .header,
+  body.printing-box .tabs,
+  body.printing-box .page > *:not(.print-box-active) { display: none !important; }
+  body.printing-box .page { display: none !important; }
+  body.printing-box .page:has(.print-box-active) { display: block !important; }
+  body.printing-box .print-box-active { display: block !important; box-shadow: none !important; border: none !important; margin: 0 !important; padding: 0 !important; }
+  body.printing-box .print-box-active .no-print { display: none !important; }
+
+  @media print {
+    body { background: #fff; padding: 0; }
+    table { page-break-inside: auto; }
+    tr { page-break-inside: avoid; page-break-after: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>KLP GLOBAL ENTERPRISES</h1>
+    <p>Daily DC Entry, Double-Side Matrix &amp; Auto Invoice</p>
+  </div>
+  <div class="cloud-pill" id="cloudStatusBadge">Cloud: Connecting...</div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="openTab('dcTab', this)">1. DC Entry &amp; Matrix</button>
+  <button class="tab-btn" onclick="openTab('invTab', this)">2. Auto Invoice</button>
+  <button class="tab-btn" onclick="openTab('manageTab', this)">3. DC Search, Edit &amp; Safety</button>
+  <button class="tab-btn" onclick="openTab('dataTab', this)">4. Rates &amp; Backup</button>
+</div>
+
+<!-- PAGE 1: CLEAN DC ENTRY & MATRIX -->
+<section id="dcTab" class="page active">
+  <div class="card">
+    <div class="card-title">Single-Point DC Entry</div>
+    <div class="row">
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="dcDate">
+      </div>
+      <div class="field">
+        <label>DC No</label>
+        <input type="text" id="dcNo" placeholder="e.g. 53">
+      </div>
+      <div class="field">
+        <label>Model Code (BC22 / BC 22 auto-merges)</label>
+        <input type="text" id="dcModel" list="modelSuggestions" placeholder="e.g. BC22, SUW">
+        <datalist id="modelSuggestions"></datalist>
+      </div>
+      <div class="field">
+        <label>Quantity (Nos)</label>
+        <input type="number" id="dcQty" min="1" step="1" placeholder="e.g. 500">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="addDcEntry()">+ Add DC Entry</button>
+  </div>
+
+  <div class="card" id="matrixDashboardCard">
+    <div class="card-title">
+      <span>Daily &amp; Model-Wise Double-Side Total Table</span>
+      <div class="action-group no-print">
+        <button class="btn btn-excel btn-sm" onclick="exportMatrixCSV()">Excel</button>
+        <button class="btn btn-success btn-sm" onclick="printBox('matrixDashboardCard')">Print</button>
+      </div>
+    </div>
+    <div class="table-wrap" id="matrixContainer"></div>
+  </div>
+</section>
+
+<!-- PAGE 2: AUTO INVOICE -->
+<section id="invTab" class="page">
+  <div class="card">
+    <div class="card-title">
+      <span>Invoice Settings &amp; Quick Period</span>
+      <div class="action-group">
+        <button class="btn btn-primary btn-xs" onclick="setInvoiceMonth('this')">This Month Bill</button>
+        <button class="btn btn-warn btn-xs" onclick="setInvoiceMonth('last')">Last Month Bill</button>
+        <button class="btn btn-muted btn-xs" onclick="clearInvoiceDates()">All Dates</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Customer Name</label><input type="text" id="invCustomer" value="Customer Name" oninput="renderInvoice()"></div>
+      <div class="field"><label>Customer GSTIN</label><input type="text" id="invCustGst" value="" oninput="renderInvoice()"></div>
+      <div class="field"><label>Invoice No</label><input type="text" id="invNo" value="INV-01" oninput="renderInvoice()"></div>
+      <div class="field"><label>Invoice Date</label><input type="date" id="invDate" onchange="renderInvoice()"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>From Date Filter</label><input type="date" id="invFrom" onchange="renderInvoice()"></div>
+      <div class="field"><label>To Date Filter</label><input type="date" id="invTo" onchange="renderInvoice()"></div>
+      <div class="field"><label>GST % (Total split half CGST / half SGST)</label><input type="number" id="invGstPct" value="18" min="0" step="0.5" oninput="renderInvoice()"></div>
+    </div>
+    <div class="row">
+      <button class="btn btn-excel" onclick="exportInvoiceCSV()">Download Invoice Excel (CSV)</button>
+      <button class="btn btn-success" onclick="printBox('invoiceSheetCard')">Print / Save Invoice as PDF</button>
+    </div>
+  </div>
+
+  <div class="card" id="invoiceSheetCard">
+    <div class="inv-box" id="invoicePreview"></div>
+  </div>
+</section>
+
+<!-- PAGE 3: DEDICATED DC SEARCH, SPECIFIC DATE DC, EDIT & SAFETY -->
+<section id="manageTab" class="page">
+  <!-- SAFETY CONTROLS -->
+  <div class="card">
+    <div class="card-title">
+      <span>Safety &amp; Backup Controls</span>
+      <div class="action-group">
+        <button class="btn btn-warn btn-sm" id="undoBtn" onclick="undoLastChange()" disabled>Undo Last Change</button>
+        <button class="btn btn-success btn-sm" onclick="exportBackupJSON()">Save JSON Backup</button>
+      </div>
+    </div>
+    <div class="safety-note" id="safetyStatusText">
+      Safety active: Cloud Firestore sync + local cache + 1-click Undo + JSON backup.
+    </div>
+  </div>
+
+  <!-- FILTER BY SPECIFIC DATE (FOR DC ONLY) / MONTH / SEARCH -->
+  <div class="card">
+    <div class="card-title">
+      <span>Find Specific Date DC / Month / Search</span>
+      <div class="action-group">
+        <button class="btn btn-primary btn-xs" onclick="setManageCurrentMonth()">This Month</button>
+        <button class="btn btn-warn btn-xs" onclick="setManageLastMonth()">Last Month</button>
+        <button class="btn btn-muted btn-xs" onclick="clearManageFilters()">Show All</button>
+      </div>
+    </div>
+    <div class="row" style="margin-bottom:0;">
+      <div class="field" style="margin-bottom:0;">
+        <label>Exact DC Date (Shows only that date's DC)</label>
+        <input type="date" id="manageExactDate" onchange="renderManagePage()">
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label>Month Filter</label>
+        <input type="month" id="manageMonthFilter" onchange="renderManagePage()">
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label>Search (DC No / Model / Qty)</label>
+        <input type="text" id="manageSearchInput" placeholder="e.g. 67 or BC22" oninput="renderManagePage()">
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT SINGLE ENTRY FORM -->
+  <div class="card" id="manageEditCard">
+    <div class="card-title">
+      <span>Edit Entry</span>
+      <span id="manageEditBadge" style="font-size:12px;color:#b45309;">Select Edit on any row below</span>
+    </div>
+    <div id="editModeBanner" class="edit-banner">
+      <span id="editBannerText">Editing Entry</span>
+      <button class="btn btn-muted btn-xs" onclick="cancelEditEntry()">Cancel</button>
+    </div>
+    <div class="row">
+      <div class="field"><label>Date</label><input type="date" id="editDate"></div>
+      <div class="field"><label>DC No</label><input type="text" id="editDcNo"></div>
+      <div class="field"><label>Model</label><input type="text" id="editModel" list="modelSuggestions"></div>
+      <div class="field"><label>Qty</label><input type="number" id="editQty" min="1" step="1"></div>
+    </div>
+    <div class="action-group">
+      <button class="btn btn-warn" id="updateEntryBtn" onclick="updateDcEntryFromManage()" disabled>Update Entry</button>
+      <button class="btn btn-muted" id="cancelManageEditBtn" onclick="cancelEditEntry()" style="display:none;">Cancel</button>
+    </div>
+  </div>
+
+  <!-- FILTERED DC SUMMARY BY DATE & DC NO -->
+  <div class="card" id="filteredDcSheetCard">
+    <div class="card-title">
+      <span id="filteredDcTitle">DC Sheet (Selected Date / Filter)</span>
+      <div class="action-group no-print">
+        <button class="btn btn-excel btn-sm" onclick="exportFilteredMatrixCSV()">Excel</button>
+        <button class="btn btn-success btn-sm" onclick="printBox('filteredDcSheetCard')">Print DC</button>
+      </div>
+    </div>
+    <div class="table-wrap" id="filteredMatrixContainer"></div>
+  </div>
+
+  <!-- FILTERED DC ENTRIES LOG WITH EDIT & DELETE -->
+  <div class="card" id="manageLogCard">
+    <div class="card-title">
+      <span>Filtered DC Entries (Edit / Delete)</span>
+      <div class="action-group no-print">
+        <button class="btn btn-excel btn-sm" onclick="exportFilteredLogCSV()">Excel</button>
+        <button class="btn btn-primary btn-sm" onclick="printBox('manageLogCard')">Print</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Date</th><th>DC No</th><th>Model</th><th>Qty</th><th class="no-print">Action</th></tr></thead>
+        <tbody id="manageLogBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- PAGE 4: RATES & CLOUD / BACKUP -->
+<section id="dataTab" class="page">
+  <div class="card">
+    <div class="card-title">
+      <span>Cloud Server Status (klp-dc-matrix)</span>
+      <div class="action-group">
+        <button class="btn btn-primary btn-sm" onclick="syncFromCloud()">Sync From Cloud</button>
+        <button class="btn btn-success btn-sm" onclick="pushToCloud()">Push Local to Cloud</button>
+      </div>
+    </div>
+    <div class="safety-note" id="cloudDetailText">Project: klp-dc-matrix — Connecting to Cloud Firestore...</div>
+  </div>
+
+  <div class="card" id="ratesDashboardCard">
+    <div class="card-title">
+      <span>Model Rate Setup (Per Piece Rs.)</span>
+      <div class="action-group no-print">
+        <button class="btn btn-excel btn-sm" onclick="exportRatesCSV()">Excel</button>
+        <button class="btn btn-success btn-sm" onclick="printBox('ratesDashboardCard')">Print</button>
+      </div>
+    </div>
+    <div id="ratesList"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Backup, Restore &amp; Excel Export</div>
+    <div class="row">
+      <button class="btn btn-primary" onclick="exportBackupJSON()">Download Backup (JSON)</button>
+      <button class="btn btn-warn" onclick="document.getElementById('restoreInput').click()">Restore Backup (JSON)</button>
+      <input type="file" id="restoreInput" accept=".json,application/json" style="display:none" onchange="importBackupJSON(event)">
+      <button class="btn btn-excel" onclick="exportMatrixCSV()">Export Matrix to Excel (CSV)</button>
+    </div>
+  </div>
+</section>
+
+<!-- MODAL FOR MATRIX ROW (DC GROUP) EDITING -->
+<div id="matrixEditModal" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-title">
+      <span>Modify DC Group</span>
+      <button class="btn btn-muted btn-xs" onclick="closeMatrixEditModal()">X</button>
+    </div>
+    <div class="row">
+      <div class="field"><label>Date</label><input type="date" id="modalDcDate"></div>
+      <div class="field"><label>DC No</label><input type="text" id="modalDcNo"></div>
+    </div>
+    <label style="margin-bottom:6px;">Model Quantities in this DC</label>
+    <div id="modalItemsContainer"></div>
+    <div style="margin: 8px 0 12px;">
+      <button class="btn btn-primary btn-xs" onclick="addModalItemRow()">+ Add Model</button>
+    </div>
+    <div class="action-group" style="justify-content:flex-end;">
+      <button class="btn btn-muted btn-sm" onclick="closeMatrixEditModal()">Cancel</button>
+      <button class="btn btn-success btn-sm" onclick="saveMatrixGroupEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBowRtGQr494qcG1ffjTprP43ebpdi0xgE",
+  authDomain: "klp-dc-matrix.firebaseapp.com",
+  projectId: "klp-dc-matrix",
+  storageBucket: "klp-dc-matrix.firebasestorage.app",
+  messagingSenderId: "72870530181",
+  appId: "1:72870530181:web:4105bd05dc59d7d2ff6dec",
+  measurementId: "G-RVSFP8TMGD"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const stateDocRef = doc(db, "klp_dc_billing_app", "main_state");
+
+let isRemoteUpdating = false;
+
+function setCloudStatus(pillText, detailText) {
+  const pill = document.getElementById("cloudStatusBadge");
+  const detail = document.getElementById("cloudDetailText");
+  if (pill) pill.textContent = pillText;
+  if (detail) detail.textContent = detailText;
+}
+
+window.pushToCloud = async function pushToCloud() {
+  try {
+    setCloudStatus("Cloud: Saving...", "Saving latest DC entries & rates to Firestore...");
+    await setDoc(stateDocRef, {
+      dcEntries: window.dcEntries,
+      modelRates: window.modelRates,
+      updatedAt: new Date().toISOString()
+    });
+    setCloudStatus("Cloud: Synced", `Project: klp-dc-matrix — Last synced at ${new Date().toLocaleTimeString()}`);
+  } catch (err) {
+    console.error("Cloud save error:", err);
+    setCloudStatus("Cloud: Local Only", `Firestore error (${err.code || err.message}). Saved safely on device.`);
+  }
+};
+
+window.syncFromCloud = async function syncFromCloud() {
+  try {
+    setCloudStatus("Cloud: Fetching...", "Fetching latest data from Firestore...");
+    const snap = await getDoc(stateDocRef);
+    if (snap.exists()) {
+      const data = snap.data();
+      isRemoteUpdating = true;
+      window.dcEntries = Array.isArray(data.dcEntries) ? data.dcEntries : [];
+      window.modelRates = (data.modelRates && typeof data.modelRates === "object") ? data.modelRates : {};
+      window.normalizeLoadedState();
+      window.saveLocalOnly();
+      window.renderAll();
+      isRemoteUpdating = false;
+      setCloudStatus("Cloud: Synced", `Project: klp-dc-matrix — Loaded ${window.dcEntries.length} DC entries from cloud.`);
+    } else {
+      await window.pushToCloud();
+    }
+  } catch (err) {
+    isRemoteUpdating = false;
+    console.error("Cloud fetch error:", err);
+    setCloudStatus("Cloud: Local Only", `Firestore error (${err.code || err.message}). Using local data.`);
+  }
+};
+
+window.initCloudSync = function initCloudSync() {
+  window.syncFromCloud();
+  onSnapshot(stateDocRef, (snap) => {
+    if (!snap.exists() || isRemoteUpdating) return;
+    const data = snap.data();
+    const remoteJson = JSON.stringify({ dcEntries: data.dcEntries || [], modelRates: data.modelRates || {} });
+    const localJson = JSON.stringify({ dcEntries: window.dcEntries, modelRates: window.modelRates });
+    if (remoteJson !== localJson) {
+      isRemoteUpdating = true;
+      window.dcEntries = Array.isArray(data.dcEntries) ? data.dcEntries : [];
+      window.modelRates = (data.modelRates && typeof data.modelRates === "object") ? data.modelRates : {};
+      window.normalizeLoadedState();
+      window.saveLocalOnly();
+      window.renderAll();
+      isRemoteUpdating = false;
+      setCloudStatus("Cloud: Live Synced", `Project: klp-dc-matrix — Updated from cloud at ${new Date().toLocaleTimeString()}`);
+    }
+  }, (err) => {
+    console.warn("Snapshot listener warning:", err.code || err.message);
+  });
+};
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => window.initCloudSync());
+} else {
+  window.initCloudSync();
+}
+</script>
+
+<script>
+const STORAGE_DC = 'klp_dc_entries_v1';
+const STORAGE_RATES = 'klp_model_rates_v1';
+
+window.dcEntries = [];
+window.modelRates = {};
+let undoSnapshot = null;
+let editingEntryId = null;
+let editingGroupOrig = null;
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function monthRange(year, monthIndex0) {
+  const first = new Date(year, monthIndex0, 1);
+  const last = new Date(year, monthIndex0 + 1, 0);
+  const fmt = dt => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+  return {
+    monthStr: `${year}-${String(monthIndex0+1).padStart(2,'0')}`,
+    from: fmt(first),
+    to: fmt(last)
+  };
+}
+
+function normalizeModelKey(raw) {
+  return String(raw || '').trim().toUpperCase().replace(/[\s\-_]+/g, '');
+}
+
+function csvRow(arr) {
+  return arr.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(',') + '\n';
+}
+
+function downloadCSV(filename, csvContent) {
+  const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+function recordUndo(label) {
+  undoSnapshot = {
+    label,
+    dcEntries: JSON.parse(JSON.stringify(window.dcEntries)),
+    modelRates: JSON.parse(JSON.stringify(window.modelRates))
+  };
+  updateUndoUI();
+}
+
+function undoLastChange() {
+  if (!undoSnapshot) return;
+  window.dcEntries = undoSnapshot.dcEntries;
+  window.modelRates = undoSnapshot.modelRates;
+  undoSnapshot = null;
+  cancelEditEntry();
+  saveState();
+  window.renderAll();
+  updateUndoUI();
+}
+
+function updateUndoUI() {
+  const btn = document.getElementById('undoBtn');
+  const note = document.getElementById('safetyStatusText');
+  if (btn) btn.disabled = !undoSnapshot;
+  if (note) {
+    note.textContent = undoSnapshot
+      ? `Undo available for: "${undoSnapshot.label}". Click "Undo Last Change" to revert.`
+      : 'Safety active: Cloud Firestore sync + local cache + 1-click Undo + JSON backup.';
+  }
+}
+
+window.normalizeLoadedState = function normalizeLoadedState() {
+  if (!Array.isArray(window.dcEntries)) window.dcEntries = [];
+  if (!window.modelRates || typeof window.modelRates !== 'object') window.modelRates = {};
+
+  const mergedRates = {};
+  Object.entries(window.modelRates).forEach(([k, v]) => {
+    const nk = normalizeModelKey(k);
+    if (nk && mergedRates[nk] === undefined) mergedRates[nk] = v;
+  });
+  window.modelRates = mergedRates;
+
+  window.dcEntries = window.dcEntries.map(e => {
+    const nk = normalizeModelKey(e.model) || e.model;
+    if (window.modelRates[nk] === undefined) window.modelRates[nk] = 1;
+    return { ...e, model: nk };
+  });
+};
+
+function loadState() {
+  try { window.dcEntries = JSON.parse(localStorage.getItem(STORAGE_DC) || '[]'); } catch (e) { window.dcEntries = []; }
+  try { window.modelRates = JSON.parse(localStorage.getItem(STORAGE_RATES) || '{}'); } catch (e) { window.modelRates = {}; }
+  window.normalizeLoadedState();
+}
+
+window.saveLocalOnly = function saveLocalOnly() {
+  localStorage.setItem(STORAGE_DC, JSON.stringify(window.dcEntries));
+  localStorage.setItem(STORAGE_RATES, JSON.stringify(window.modelRates));
+};
+
+function saveState() {
+  window.saveLocalOnly();
+  if (typeof window.pushToCloud === 'function') {
+    window.pushToCloud();
+  }
+}
+
+function openTab(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (btn) {
+    btn.classList.add('active');
+  } else {
+    const matchBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => (b.getAttribute('onclick') || '').includes(`'${id}'`));
+    if (matchBtn) matchBtn.classList.add('active');
+  }
+  window.renderAll();
+}
+
+function printBox(boxId) {
+  document.querySelectorAll('.print-box-active').forEach(el => el.classList.remove('print-box-active'));
+  const target = document.getElementById(boxId);
+  if (!target) return;
+  const parentPage = target.closest('.page');
+  if (parentPage) parentPage.classList.add('active');
+  target.classList.add('print-box-active');
+  document.body.classList.add('printing-box');
+  window.print();
+  setTimeout(() => {
+    document.body.classList.remove('printing-box');
+    target.classList.remove('print-box-active');
+  }, 300);
+}
+
+function getAllModels() {
+  const set = new Set(Object.keys(window.modelRates).map(normalizeModelKey).filter(Boolean));
+  window.dcEntries.forEach(e => {
+    const nk = normalizeModelKey(e.model);
+    if (nk) set.add(nk);
+  });
+  return Array.from(set);
+}
+
+function addDcEntry() {
+  const date = document.getElementById('dcDate').value || todayStr();
+  const dcNo = document.getElementById('dcNo').value.trim() || '-';
+  const model = normalizeModelKey(document.getElementById('dcModel').value);
+  const qty = parseFloat(document.getElementById('dcQty').value);
+
+  if (!model || isNaN(qty) || qty <= 0) {
+    alert('Enter a valid Model Code and Quantity.');
+    return;
+  }
+
+  recordUndo(`Add DC #${dcNo} (${model} - ${qty})`);
+  if (window.modelRates[model] === undefined) window.modelRates[model] = 1;
+
+  window.dcEntries.push({
+    id: 'DC_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    date,
+    dcNo,
+    model,
+    qty
+  });
+
+  saveState();
+  document.getElementById('dcModel').value = '';
+  document.getElementById('dcQty').value = '';
+  window.renderAll();
+}
+
+function startEditEntry(id) {
+  const entry = window.dcEntries.find(e => e.id === id);
+  if (!entry) return;
+  editingEntryId = id;
+  openTab('manageTab');
+
+  document.getElementById('editDate').value = entry.date;
+  document.getElementById('editDcNo').value = entry.dcNo === '-' ? '' : entry.dcNo;
+  document.getElementById('editModel').value = entry.model;
+  document.getElementById('editQty').value = entry.qty;
+
+  document.getElementById('editModeBanner').style.display = 'flex';
+  document.getElementById('editBannerText').textContent = `Editing: ${entry.date} | DC #${entry.dcNo} | ${entry.model} (${entry.qty})`;
+  document.getElementById('updateEntryBtn').disabled = false;
+  document.getElementById('cancelManageEditBtn').style.display = 'inline-block';
+  document.getElementById('manageEditBadge').textContent = 'Active Edit';
+
+  document.getElementById('manageEditCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelEditEntry() {
+  editingEntryId = null;
+  document.getElementById('editDate').value = todayStr();
+  document.getElementById('editDcNo').value = '';
+  document.getElementById('editModel').value = '';
+  document.getElementById('editQty').value = '';
+  document.getElementById('editModeBanner').style.display = 'none';
+  document.getElementById('updateEntryBtn').disabled = true;
+  document.getElementById('cancelManageEditBtn').style.display = 'none';
+  document.getElementById('manageEditBadge').textContent = 'Select Edit on any row below';
+}
+
+function updateDcEntryFromManage() {
+  if (!editingEntryId) return;
+  const date = document.getElementById('editDate').value || todayStr();
+  const dcNo = document.getElementById('editDcNo').value.trim() || '-';
+  const model = normalizeModelKey(document.getElementById('editModel').value);
+  const qty = parseFloat(document.getElementById('editQty').value);
+
+  if (!model || isNaN(qty) || qty <= 0) {
+    alert('Enter a valid Model Code and Quantity.');
+    return;
+  }
+
+  recordUndo(`Edit DC #${dcNo} (${model})`);
+  if (window.modelRates[model] === undefined) window.modelRates[model] = 1;
+
+  const idx = window.dcEntries.findIndex(e => e.id === editingEntryId);
+  if (idx !== -1) {
+    window.dcEntries[idx] = { ...window.dcEntries[idx], date, dcNo, model, qty };
+  }
+
+  cancelEditEntry();
+  saveState();
+  window.renderAll();
+}
+
+function deleteDcEntry(id) {
+  const target = window.dcEntries.find(e => e.id === id);
+  if (!confirm(`Delete DC entry${target ? ` (${target.date} | DC #${target.dcNo} | ${target.model})` : ''}?`)) return;
+  recordUndo(`Delete ${target ? `DC #${target.dcNo} (${target.model})` : 'entry'}`);
+  if (editingEntryId === id) cancelEditEntry();
+  window.dcEntries = window.dcEntries.filter(e => e.id !== id);
+  saveState();
+  window.renderAll();
+}
+
+function getManageFilteredEntries() {
+  const exactDate = (document.getElementById('manageExactDate')?.value || '').trim();
+  const monthVal = (document.getElementById('manageMonthFilter')?.value || '').trim();
+  const q = (document.getElementById('manageSearchInput')?.value || '').trim().toLowerCase();
+  const qNorm = normalizeModelKey(q).toLowerCase();
+
+  return window.dcEntries.filter(e => {
+    if (exactDate && e.date !== exactDate) return false;
+    if (!exactDate && monthVal && !String(e.date || '').startsWith(monthVal)) return false;
+    if (!q) return true;
+    const hay = `${e.date || ''} ${e.dcNo || ''} ${e.model || ''} ${e.qty || ''}`.toLowerCase();
+    const modelNorm = String(e.model || '').toLowerCase();
+    return hay.includes(q) || (qNorm && modelNorm.includes(qNorm));
+  });
+}
+
+function setManageCurrentMonth() {
+  const now = new Date();
+  const r = monthRange(now.getFullYear(), now.getMonth());
+  document.getElementById('manageExactDate').value = '';
+  document.getElementById('manageMonthFilter').value = r.monthStr;
+  renderManagePage();
+}
+
+function setManageLastMonth() {
+  const now = new Date();
+  const r = monthRange(now.getFullYear(), now.getMonth() - 1);
+  document.getElementById('manageExactDate').value = '';
+  document.getElementById('manageMonthFilter').value = r.monthStr;
+  renderManagePage();
+}
+
+function clearManageFilters() {
+  document.getElementById('manageExactDate').value = '';
+  document.getElementById('manageMonthFilter').value = '';
+  document.getElementById('manageSearchInput').value = '';
+  renderManagePage();
+}
+
+function buildMatrixData(sourceEntries = window.dcEntries) {
+  const models = getAllModels();
+  const groups = new Map();
+
+  sourceEntries.forEach(e => {
+    const key = `${e.date}||${e.dcNo}`;
+    const mk = normalizeModelKey(e.model);
+    if (!groups.has(key)) {
+      groups.set(key, { date: e.date, dcNo: e.dcNo, byModel: {}, rowTotal: 0 });
+    }
+    const g = groups.get(key);
+    g.byModel[mk] = (g.byModel[mk] || 0) + Number(e.qty || 0);
+    g.rowTotal += Number(e.qty || 0);
+  });
+
+  const rows = Array.from(groups.values());
+  const colTotals = {};
+  let grandTotal = 0;
+  models.forEach(m => { colTotals[m] = 0; });
+  rows.forEach(r => {
+    models.forEach(m => { colTotals[m] += (r.byModel[m] || 0); });
+    grandTotal += r.rowTotal;
+  });
+
+  return { models, rows, colTotals, grandTotal };
+}
+
+function renderMatrixTableInto(containerId, sourceEntries, includeGroupEditBtn) {
+  const { models, rows, colTotals, grandTotal } = buildMatrixData(sourceEntries);
+  const el = document.getElementById(containerId);
+  if (!el) return;
+
+  if (models.length === 0 || rows.length === 0) {
+    el.innerHTML = '<div style="padding:14px;text-align:center;color:#64748b;">No DC entries found for selection.</div>';
+    return;
+  }
+
+  let html = '<table><thead><tr><th>S.No</th><th>Date</th><th>DC No</th>';
+  models.forEach(m => { html += `<th>${m}</th>`; });
+  html += '<th>Day / DC Total</th>';
+  if (includeGroupEditBtn) html += '<th class="no-print">Action</th>';
+  html += '</tr></thead><tbody>';
+
+  rows.forEach((r, idx) => {
+    const safeDate = r.date.replace(/'/g, "\\'");
+    const safeDcNo = r.dcNo.replace(/'/g, "\\'");
+    html += `<tr><td>${idx + 1}</td><td>${r.date}</td><td>${r.dcNo}</td>`;
+    models.forEach(m => {
+      const val = r.byModel[m] || 0;
+      html += `<td>${val > 0 ? val : ''}</td>`;
+    });
+    html += `<td class="row-total">${r.rowTotal}</td>`;
+    if (includeGroupEditBtn) {
+      html += `<td class="no-print" style="text-align:center;"><button class="btn btn-warn btn-xs" onclick="openMatrixEditModal('${safeDate}', '${safeDcNo}')">Edit</button></td>`;
+    }
+    html += '</tr>';
+  });
+
+  html += '</tbody><tfoot><tr><td colspan="3">MODEL TOTAL</td>';
+  models.forEach(m => { html += `<td>${colTotals[m] || 0}</td>`; });
+  html += `<td>${grandTotal}</td>`;
+  if (includeGroupEditBtn) html += '<td class="no-print"></td>';
+  html += '</tr></tfoot></table>';
+
+  el.innerHTML = html;
+}
+
+function renderMatrix() {
+  document.getElementById('modelSuggestions').innerHTML = getAllModels().map(m => `<option value="${m}">`).join('');
+  renderMatrixTableInto('matrixContainer', window.dcEntries, false);
+}
+
+function renderManagePage() {
+  const exactDate = (document.getElementById('manageExactDate')?.value || '').trim();
+  const monthVal = (document.getElementById('manageMonthFilter')?.value || '').trim();
+  const filtered = getManageFilteredEntries();
+
+  const titleEl = document.getElementById('filteredDcTitle');
+  if (titleEl) {
+    if (exactDate) titleEl.textContent = `DC Sheet — Date: ${exactDate}`;
+    else if (monthVal) titleEl.textContent = `DC Sheet — Month: ${monthVal}`;
+    else titleEl.textContent = 'DC Sheet — All Entries';
+  }
+
+  renderMatrixTableInto('filteredMatrixContainer', filtered, true);
+
+  const tbody = document.getElementById('manageLogBody');
+  if (!tbody) return;
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;">No matching DC entries</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.map((e, idx) => `
+    <tr>
+      <td>${idx + 1}</td>
+      <td>${e.date}</td>
+      <td>${e.dcNo}</td>
+      <td><b>${e.model}</b></td>
+      <td>${e.qty}</td>
+      <td class="no-print" style="text-align:center;">
+        <button class="btn btn-warn btn-xs" onclick="startEditEntry('${e.id}')">Edit</button>
+        <button class="btn btn-danger" onclick="deleteDcEntry('${e.id}')">X</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openMatrixEditModal(date, dcNo) {
+  editingGroupOrig = { date, dcNo };
+  document.getElementById('modalDcDate').value = date;
+  document.getElementById('modalDcNo').value = dcNo === '-' ? '' : dcNo;
+
+  const matching = window.dcEntries.filter(e => e.date === date && e.dcNo === dcNo);
+  const byModel = {};
+  matching.forEach(e => {
+    const mk = normalizeModelKey(e.model);
+    byModel[mk] = (byModel[mk] || 0) + Number(e.qty || 0);
+  });
+
+  const container = document.getElementById('modalItemsContainer');
+  container.innerHTML = '';
+  Object.entries(byModel).forEach(([model, qty]) => {
+    addModalItemRow(model, qty);
+  });
+
+  document.getElementById('matrixEditModal').classList.add('open');
+}
+
+function addModalItemRow(model = '', qty = '') {
+  const container = document.getElementById('modalItemsContainer');
+  const div = document.createElement('div');
+  div.className = 'modal-item-row';
+  div.innerHTML = `
+    <input type="text" class="m-model" list="modelSuggestions" placeholder="Model" value="${model}" style="flex:1.2;">
+    <input type="number" class="m-qty" min="1" step="1" placeholder="Qty" value="${qty}" style="flex:1;">
+    <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">X</button>
+  `;
+  container.appendChild(div);
+}
+
+function closeMatrixEditModal() {
+  editingGroupOrig = null;
+  document.getElementById('matrixEditModal').classList.remove('open');
+}
+
+function saveMatrixGroupEdit() {
+  if (!editingGroupOrig) return;
+  const newDate = document.getElementById('modalDcDate').value || todayStr();
+  const newDcNo = document.getElementById('modalDcNo').value.trim() || '-';
+
+  const itemRows = document.querySelectorAll('#modalItemsContainer .modal-item-row');
+  const updatedItems = [];
+  for (const row of itemRows) {
+    const model = normalizeModelKey(row.querySelector('.m-model').value);
+    const qty = parseFloat(row.querySelector('.m-qty').value);
+    if (!model && (isNaN(qty) || qty <= 0)) continue;
+    if (!model || isNaN(qty) || qty <= 0) {
+      alert('Enter valid Model Code and Quantity for all rows.');
+      return;
+    }
+    if (window.modelRates[model] === undefined) window.modelRates[model] = 1;
+    updatedItems.push({
+      id: 'DC_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      date: newDate,
+      dcNo: newDcNo,
+      model,
+      qty
+    });
+  }
+
+  recordUndo(`Modify DC Group #${editingGroupOrig.dcNo} (${editingGroupOrig.date})`);
+
+  const firstIdx = window.dcEntries.findIndex(e => e.date === editingGroupOrig.date && e.dcNo === editingGroupOrig.dcNo);
+  const remaining = window.dcEntries.filter(e => !(e.date === editingGroupOrig.date && e.dcNo === editingGroupOrig.dcNo));
+  if (firstIdx >= 0 && firstIdx <= remaining.length) {
+    remaining.splice(firstIdx, 0, ...updatedItems);
+  } else {
+    remaining.push(...updatedItems);
+  }
+  window.dcEntries = remaining;
+
+  saveState();
+  closeMatrixEditModal();
+  window.renderAll();
+}
+
+function renderRatesList() {
+  const models = getAllModels();
+  const box = document.getElementById('ratesList');
+  if (models.length === 0) {
+    box.innerHTML = '<div style="color:#64748b;font-size:13px;">Add DC entries first to set rates per model.</div>';
+    return;
+  }
+  box.innerHTML = models.map(m => `
+    <div class="row" style="align-items:center;border-bottom:1px dashed #e2e8f0;padding:6px 0;">
+      <div class="field" style="margin:0;"><b>${m}</b></div>
+      <div class="field" style="margin:0;">
+        <input type="number" min="0" step="0.01" value="${window.modelRates[m] ?? 1}" onchange="updateRate('${m}', this.value)">
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateRate(model, val) {
+  const num = parseFloat(val);
+  recordUndo(`Update Rate ${model}`);
+  window.modelRates[model] = isNaN(num) || num < 0 ? 0 : num;
+  saveState();
+  renderInvoice();
+}
+
+function setInvoiceMonth(which) {
+  const now = new Date();
+  const r = which === 'last'
+    ? monthRange(now.getFullYear(), now.getMonth() - 1)
+    : monthRange(now.getFullYear(), now.getMonth());
+  document.getElementById('invFrom').value = r.from;
+  document.getElementById('invTo').value = r.to;
+  renderInvoice();
+}
+
+function clearInvoiceDates() {
+  document.getElementById('invFrom').value = '';
+  document.getElementById('invTo').value = '';
+  renderInvoice();
+}
+
+function getInvoiceComputation() {
+  const from = document.getElementById('invFrom').value;
+  const to = document.getElementById('invTo').value;
+  const gstPct = parseFloat(document.getElementById('invGstPct').value) || 0;
+  const cust = document.getElementById('invCustomer').value || '-';
+  const custGst = document.getElementById('invCustGst').value || '-';
+  const invNo = document.getElementById('invNo').value || '-';
+  const invDate = document.getElementById('invDate').value || todayStr();
+
+  const filtered = window.dcEntries.filter(e => (!from || e.date >= from) && (!to || e.date <= to));
+  const qtyByModel = {};
+  const dcNos = new Set();
+
+  filtered.forEach(e => {
+    const mk = normalizeModelKey(e.model);
+    qtyByModel[mk] = (qtyByModel[mk] || 0) + Number(e.qty || 0);
+    if (e.dcNo && e.dcNo !== '-') dcNos.add(e.dcNo);
+  });
+
+  const items = Object.entries(qtyByModel).filter(([, q]) => q > 0).map(([model, qty]) => {
+    const rate = Number(window.modelRates[model] ?? 1);
+    return { model, qty, rate, amount: qty * rate };
+  });
+
+  const subTotal = items.reduce((s, it) => s + it.amount, 0);
+  const taxAmt = subTotal * (gstPct / 100);
+  const halfTax = taxAmt / 2;
+  const grand = subTotal + taxAmt;
+
+  return { from, to, gstPct, cust, custGst, invNo, invDate, dcNos: Array.from(dcNos), items, subTotal, halfTax, grand };
+}
+
+function renderInvoice() {
+  const inv = getInvoiceComputation();
+  const periodText = (inv.from || inv.to) ? `${inv.from || 'Start'} to ${inv.to || 'End'}` : 'All Dates';
+  const tableRows = inv.items.map((it, i) =>
+    `<tr><td>${i + 1}</td><td>${it.model}</td><td>${it.qty}</td><td>${it.rate.toFixed(2)}</td><td>${it.amount.toFixed(2)}</td></tr>`
+  ).join('');
+
+  document.getElementById('invoicePreview').innerHTML = `
+    <div class="inv-head">
+      <h2>TAX INVOICE — KLP GLOBAL ENTERPRISES</h2>
+      <div style="font-size:12px;">No.3/243, Bajanai Koil Street, Selayanur Village, Sunguvarchatram Post, Sriperumbudur Tk, Kanchipuram Dt - 602106</div>
+    </div>
+    <div class="inv-meta">
+      <div><b>To:</b> ${inv.cust}<br><b>GSTIN:</b> ${inv.custGst}</div>
+      <div><b>Invoice No:</b> ${inv.invNo}<br><b>Date:</b> ${inv.invDate}<br><b>Period:</b> ${periodText}</div>
+    </div>
+    <table>
+      <thead><tr><th>S.No</th><th>Description (Model)</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>
+      <tbody>${tableRows || '<tr><td colspan="5" style="text-align:center;">No items in selected period</td></tr>'}</tbody>
+      <tfoot>
+        <tr><td colspan="4">SUB TOTAL</td><td>${inv.subTotal.toFixed(2)}</td></tr>
+        <tr><td colspan="4">CGST (${(inv.gstPct/2).toFixed(1)}%)</td><td>${inv.halfTax.toFixed(2)}</td></tr>
+        <tr><td colspan="4">SGST (${(inv.gstPct/2).toFixed(1)}%)</td><td>${inv.halfTax.toFixed(2)}</td></tr>
+        <tr><td colspan="4">GRAND TOTAL</td><td>${inv.grand.toFixed(2)}</td></tr>
+      </tfoot>
+    </table>
+    <div style="margin-top:10px;font-size:12px;"><b>DC Nos:</b> ${inv.dcNos.join(', ') || '-'}</div>
+  `;
+}
+
+function exportBackupJSON() {
+  const payload = { exportedAt: new Date().toISOString(), dcEntries: window.dcEntries, modelRates: window.modelRates };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `KLP_DC_Backup_${todayStr()}.json`;
+  a.click();
+}
+
+function importBackupJSON(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      recordUndo('Restore JSON Backup');
+      if (Array.isArray(data.dcEntries)) window.dcEntries = data.dcEntries;
+      if (data.modelRates && typeof data.modelRates === 'object') window.modelRates = data.modelRates;
+      window.normalizeLoadedState();
+      saveState();
+      window.renderAll();
+      alert('Backup restored.');
+    } catch (e) {
+      alert('Invalid JSON file.');
+    }
+    ev.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function exportMatrixCSV(sourceEntries = window.dcEntries, prefix = 'KLP_DC_Matrix') {
+  const { models, rows, colTotals, grandTotal } = buildMatrixData(sourceEntries);
+  if (rows.length === 0) { alert('No matrix data to export.'); return; }
+  let csv = csvRow(['S.No', 'Date', 'DC No', ...models, 'Day / DC Total']);
+  rows.forEach((r, i) => {
+    csv += csvRow([
+      i + 1,
+      r.date,
+      r.dcNo,
+      ...models.map(m => ((r.byModel[m] || 0) > 0 ? r.byModel[m] : '')),
+      r.rowTotal > 0 ? r.rowTotal : ''
+    ]);
+  });
+  csv += csvRow([
+    'MODEL TOTAL',
+    '',
+    '',
+    ...models.map(m => ((colTotals[m] || 0) > 0 ? colTotals[m] : '')),
+    grandTotal > 0 ? grandTotal : ''
+  ]);
+  downloadCSV(`${prefix}_${todayStr()}.csv`, csv);
+}
+
+function exportFilteredMatrixCSV() {
+  const exactDate = (document.getElementById('manageExactDate')?.value || '').trim();
+  const suffix = exactDate ? `Date_${exactDate}` : 'Filtered';
+  exportMatrixCSV(getManageFilteredEntries(), `KLP_DC_${suffix}`);
+}
+
+function exportFilteredLogCSV() {
+  const list = getManageFilteredEntries();
+  if (list.length === 0) { alert('No DC log entries to export.'); return; }
+  let csv = csvRow(['#', 'Date', 'DC No', 'Model', 'Qty']);
+  list.forEach((e, i) => { csv += csvRow([i + 1, e.date, e.dcNo, e.model, e.qty > 0 ? e.qty : '']); });
+  downloadCSV(`KLP_DC_Log_${todayStr()}.csv`, csv);
+}
+
+function exportInvoiceCSV() {
+  const inv = getInvoiceComputation();
+  let csv = csvRow(['Invoice No', inv.invNo, 'Invoice Date', inv.invDate]);
+  csv += csvRow(['Customer', inv.cust, 'GSTIN', inv.custGst]);
+  csv += csvRow(['DC Nos', inv.dcNos.join(', ') || '-']);
+  csv += '\n' + csvRow(['S.No', 'Description (Model)', 'Qty', 'Rate', 'Amount']);
+  inv.items.forEach((it, i) => {
+    csv += csvRow([i + 1, it.model, it.qty, it.rate.toFixed(2), it.amount.toFixed(2)]);
+  });
+  csv += csvRow(['', '', '', 'SUB TOTAL', inv.subTotal.toFixed(2)]);
+  csv += csvRow(['', '', '', `CGST (${(inv.gstPct/2).toFixed(1)}%)`, inv.halfTax.toFixed(2)]);
+  csv += csvRow(['', '', '', `SGST (${(inv.gstPct/2).toFixed(1)}%)`, inv.halfTax.toFixed(2)]);
+  csv += csvRow(['', '', '', 'GRAND TOTAL', inv.grand.toFixed(2)]);
+  downloadCSV(`KLP_Invoice_${inv.invNo}_${todayStr()}.csv`, csv);
+}
+
+function exportRatesCSV() {
+  const models = getAllModels();
+  if (models.length === 0) { alert('No model rates to export.'); return; }
+  let csv = csvRow(['Model', 'Rate (Rs.)']);
+  models.forEach(m => { csv += csvRow([m, Number(window.modelRates[m] ?? 1).toFixed(2)]); });
+  downloadCSV(`KLP_Model_Rates_${todayStr()}.csv`, csv);
+}
+
+window.renderAll = function renderAll() {
+  renderMatrix();
+  renderManagePage();
+  renderRatesList();
+  renderInvoice();
+  updateUndoUI();
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+  loadState();
+  const t = todayStr();
+  document.getElementById('dcDate').value = t;
+  document.getElementById('invDate').value = t;
+  document.getElementById('editDate').value = t;
+  window.renderAll();
+});
+</script>
+</body>
+</html>
