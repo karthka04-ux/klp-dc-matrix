@@ -12,6 +12,7 @@
   .header h1 { margin: 0; font-size: 18px; }
   .header p { margin: 4px 0 0; font-size: 12px; opacity: 0.9; }
   .cloud-pill { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.35); padding: 6px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .cloud-pill.pending { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
   .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
   .tab-btn { padding: 10px 14px; border: 1.5px solid var(--primary); border-radius: 8px; background: #fff; color: var(--primary); font-weight: 700; cursor: pointer; font-size: 13px; }
   .tab-btn.active { background: var(--primary); color: #fff; }
@@ -21,7 +22,7 @@
   .card-title { font-size: 15px; font-weight: 700; color: var(--primary); margin-bottom: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
   .action-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
-  .field { flex: 1; min-width: 140px; margin-bottom: 10px; }
+  .field { flex: 1; min-width: 140px; margin-bottom: 10px; position: relative; }
   label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: #334155; }
   input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #f8fafc; }
   .btn { padding: 10px 14px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
@@ -33,6 +34,35 @@
   .btn-warn { background: #d97706; color: #fff; }
   .btn-muted { background: #64748b; color: #fff; }
   .btn-danger { background: #dc2626; color: #fff; padding: 4px 8px; font-size: 11px; }
+
+  .model-dropdown {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    border: 1.5px solid var(--secondary);
+    border-radius: 8px;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+    z-index: 60;
+    max-height: 190px;
+    overflow-y: auto;
+    padding: 6px;
+  }
+  .model-dropdown.open { display: flex; flex-wrap: wrap; gap: 6px; }
+  .model-chip {
+    background: #f1f5f9;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .model-chip:hover, .model-chip:active { background: var(--secondary); color: #fff; border-color: var(--secondary); }
+
   .table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
   th, td { border: 1px solid #e2e8f0; padding: 7px 8px; text-align: right; white-space: nowrap; }
@@ -59,13 +89,27 @@
   body.printing-box .page > *:not(.print-box-active) { display: none !important; }
   body.printing-box .page { display: none !important; }
   body.printing-box .page:has(.print-box-active) { display: block !important; }
-  body.printing-box .print-box-active { display: block !important; box-shadow: none !important; border: none !important; margin: 0 !important; padding: 0 !important; }
+  body.printing-box .print-box-active { display: block !important; box-shadow: none !important; border: none !important; margin: 0 !important; padding: 0 !important; width: 100% !important; }
   body.printing-box .print-box-active .no-print { display: none !important; }
 
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+
   @media print {
-    body { background: #fff; padding: 0; }
-    table { page-break-inside: auto; }
+    html, body { background: #fff !important; padding: 0 !important; margin: 0 !important; width: 100% !important; }
+    .table-wrap { overflow: visible !important; border: none !important; width: 100% !important; }
+    table { width: 100% !important; table-layout: auto !important; page-break-inside: auto; font-size: 10px !important; }
+    thead { display: table-header-group; }
+    tfoot { display: table-row-group; }
     tr { page-break-inside: avoid; page-break-after: auto; }
+    th, td { padding: 3px 4px !important; white-space: nowrap !important; }
+
+    table.print-dense { font-size: 8.5px !important; }
+    table.print-dense th, table.print-dense td { padding: 2px 3px !important; }
+    table.print-ultra-dense { font-size: 7px !important; }
+    table.print-ultra-dense th, table.print-ultra-dense td { padding: 1.5px 2px !important; letter-spacing: -0.2px; }
   }
 </style>
 </head>
@@ -76,7 +120,7 @@
     <h1>KLP GLOBAL ENTERPRISES</h1>
     <p>Daily DC Entry, Double-Side Matrix &amp; Auto Invoice</p>
   </div>
-  <div class="cloud-pill" id="cloudStatusBadge">Cloud: Connecting...</div>
+  <div class="cloud-pill pending" id="cloudStatusBadge">Local Mode</div>
 </div>
 
 <div class="tabs">
@@ -99,10 +143,10 @@
         <label>DC No</label>
         <input type="text" id="dcNo" placeholder="e.g. 53">
       </div>
-      <div class="field">
-        <label>Model Code (BC22 / BC 22 auto-merges)</label>
-        <input type="text" id="dcModel" list="modelSuggestions" placeholder="e.g. BC22, SUW">
-        <datalist id="modelSuggestions"></datalist>
+      <div class="field" id="dcModelField">
+        <label>Model Code</label>
+        <input type="text" id="dcModel" autocomplete="off" placeholder="Type e.g. B for BC22, BU33" oninput="onModelInput('dcModel', 'dcModelDropdown')" onfocus="onModelInput('dcModel', 'dcModelDropdown')">
+        <div id="dcModelDropdown" class="model-dropdown"></div>
       </div>
       <div class="field">
         <label>Quantity (Nos)</label>
@@ -117,7 +161,7 @@
       <span>Daily &amp; Model-Wise Double-Side Total Table</span>
       <div class="action-group no-print">
         <button class="btn btn-excel btn-sm" onclick="exportMatrixCSV()">Excel</button>
-        <button class="btn btn-success btn-sm" onclick="printBox('matrixDashboardCard')">Print</button>
+        <button class="btn btn-success btn-sm" onclick="printBox('matrixDashboardCard')">Print / PDF</button>
       </div>
     </div>
     <div class="table-wrap" id="matrixContainer"></div>
@@ -159,7 +203,6 @@
 
 <!-- PAGE 3: DEDICATED DC SEARCH, SPECIFIC DATE DC, EDIT & SAFETY -->
 <section id="manageTab" class="page">
-  <!-- SAFETY CONTROLS -->
   <div class="card">
     <div class="card-title">
       <span>Safety &amp; Backup Controls</span>
@@ -169,11 +212,10 @@
       </div>
     </div>
     <div class="safety-note" id="safetyStatusText">
-      Safety active: Cloud Firestore sync + local cache + 1-click Undo + JSON backup.
+      Safety active: Offline-first storage + auto Cloud sync when online + 1-click Undo.
     </div>
   </div>
 
-  <!-- FILTER BY SPECIFIC DATE (FOR DC ONLY) / MONTH / SEARCH -->
   <div class="card">
     <div class="card-title">
       <span>Find Specific Date DC / Month / Search</span>
@@ -199,7 +241,6 @@
     </div>
   </div>
 
-  <!-- EDIT SINGLE ENTRY FORM -->
   <div class="card" id="manageEditCard">
     <div class="card-title">
       <span>Edit Entry</span>
@@ -212,7 +253,11 @@
     <div class="row">
       <div class="field"><label>Date</label><input type="date" id="editDate"></div>
       <div class="field"><label>DC No</label><input type="text" id="editDcNo"></div>
-      <div class="field"><label>Model</label><input type="text" id="editModel" list="modelSuggestions"></div>
+      <div class="field" id="editModelField">
+        <label>Model</label>
+        <input type="text" id="editModel" autocomplete="off" oninput="onModelInput('editModel', 'editModelDropdown')" onfocus="onModelInput('editModel', 'editModelDropdown')">
+        <div id="editModelDropdown" class="model-dropdown"></div>
+      </div>
       <div class="field"><label>Qty</label><input type="number" id="editQty" min="1" step="1"></div>
     </div>
     <div class="action-group">
@@ -221,7 +266,6 @@
     </div>
   </div>
 
-  <!-- FILTERED DC SUMMARY BY DATE & DC NO -->
   <div class="card" id="filteredDcSheetCard">
     <div class="card-title">
       <span id="filteredDcTitle">DC Sheet (Selected Date / Filter)</span>
@@ -233,7 +277,6 @@
     <div class="table-wrap" id="filteredMatrixContainer"></div>
   </div>
 
-  <!-- FILTERED DC ENTRIES LOG WITH EDIT & DELETE -->
   <div class="card" id="manageLogCard">
     <div class="card-title">
       <span>Filtered DC Entries (Edit / Delete)</span>
@@ -257,17 +300,18 @@
     <div class="card-title">
       <span>Cloud Server Status (klp-dc-matrix)</span>
       <div class="action-group">
-        <button class="btn btn-primary btn-sm" onclick="syncFromCloud()">Sync From Cloud</button>
+        <button class="btn btn-primary btn-sm" onclick="syncFromCloud(true)">Sync From Cloud</button>
         <button class="btn btn-success btn-sm" onclick="pushToCloud()">Push Local to Cloud</button>
       </div>
     </div>
-    <div class="safety-note" id="cloudDetailText">Project: klp-dc-matrix — Connecting to Cloud Firestore...</div>
+    <div class="safety-note" id="cloudDetailText">Project: klp-dc-matrix — Local storage active; Cloud sync connects when available.</div>
   </div>
 
   <div class="card" id="ratesDashboardCard">
     <div class="card-title">
       <span>Model Rate Setup (Per Piece Rs.)</span>
       <div class="action-group no-print">
+        <button class="btn btn-warn btn-sm" onclick="cleanUnusedModels()">Remove Unused Models</button>
         <button class="btn btn-excel btn-sm" onclick="exportRatesCSV()">Excel</button>
         <button class="btn btn-success btn-sm" onclick="printBox('ratesDashboardCard')">Print</button>
       </div>
@@ -309,110 +353,39 @@
   </div>
 </div>
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyBowRtGQr494qcG1ffjTprP43ebpdi0xgE",
-  authDomain: "klp-dc-matrix.firebaseapp.com",
-  projectId: "klp-dc-matrix",
-  storageBucket: "klp-dc-matrix.firebasestorage.app",
-  messagingSenderId: "72870530181",
-  appId: "1:72870530181:web:4105bd05dc59d7d2ff6dec",
-  measurementId: "G-RVSFP8TMGD"
-};
-
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const stateDocRef = doc(db, "klp_dc_billing_app", "main_state");
-
-let isRemoteUpdating = false;
-
-function setCloudStatus(pillText, detailText) {
-  const pill = document.getElementById("cloudStatusBadge");
-  const detail = document.getElementById("cloudDetailText");
-  if (pill) pill.textContent = pillText;
-  if (detail) detail.textContent = detailText;
-}
-
-window.pushToCloud = async function pushToCloud() {
-  try {
-    setCloudStatus("Cloud: Saving...", "Saving latest DC entries & rates to Firestore...");
-    await setDoc(stateDocRef, {
-      dcEntries: window.dcEntries,
-      modelRates: window.modelRates,
-      updatedAt: new Date().toISOString()
-    });
-    setCloudStatus("Cloud: Synced", `Project: klp-dc-matrix — Last synced at ${new Date().toLocaleTimeString()}`);
-  } catch (err) {
-    console.error("Cloud save error:", err);
-    setCloudStatus("Cloud: Local Only", `Firestore error (${err.code || err.message}). Saved safely on device.`);
-  }
-};
-
-window.syncFromCloud = async function syncFromCloud() {
-  try {
-    setCloudStatus("Cloud: Fetching...", "Fetching latest data from Firestore...");
-    const snap = await getDoc(stateDocRef);
-    if (snap.exists()) {
-      const data = snap.data();
-      isRemoteUpdating = true;
-      window.dcEntries = Array.isArray(data.dcEntries) ? data.dcEntries : [];
-      window.modelRates = (data.modelRates && typeof data.modelRates === "object") ? data.modelRates : {};
-      window.normalizeLoadedState();
-      window.saveLocalOnly();
-      window.renderAll();
-      isRemoteUpdating = false;
-      setCloudStatus("Cloud: Synced", `Project: klp-dc-matrix — Loaded ${window.dcEntries.length} DC entries from cloud.`);
-    } else {
-      await window.pushToCloud();
-    }
-  } catch (err) {
-    isRemoteUpdating = false;
-    console.error("Cloud fetch error:", err);
-    setCloudStatus("Cloud: Local Only", `Firestore error (${err.code || err.message}). Using local data.`);
-  }
-};
-
-window.initCloudSync = function initCloudSync() {
-  window.syncFromCloud();
-  onSnapshot(stateDocRef, (snap) => {
-    if (!snap.exists() || isRemoteUpdating) return;
-    const data = snap.data();
-    const remoteJson = JSON.stringify({ dcEntries: data.dcEntries || [], modelRates: data.modelRates || {} });
-    const localJson = JSON.stringify({ dcEntries: window.dcEntries, modelRates: window.modelRates });
-    if (remoteJson !== localJson) {
-      isRemoteUpdating = true;
-      window.dcEntries = Array.isArray(data.dcEntries) ? data.dcEntries : [];
-      window.modelRates = (data.modelRates && typeof data.modelRates === "object") ? data.modelRates : {};
-      window.normalizeLoadedState();
-      window.saveLocalOnly();
-      window.renderAll();
-      isRemoteUpdating = false;
-      setCloudStatus("Cloud: Live Synced", `Project: klp-dc-matrix — Updated from cloud at ${new Date().toLocaleTimeString()}`);
-    }
-  }, (err) => {
-    console.warn("Snapshot listener warning:", err.code || err.message);
-  });
-};
-
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", () => window.initCloudSync());
-} else {
-  window.initCloudSync();
-}
-</script>
-
 <script>
 const STORAGE_DC = 'klp_dc_entries_v1';
 const STORAGE_RATES = 'klp_model_rates_v1';
+const STORAGE_PENDING = 'klp_pending_cloud_sync_v1';
+const STORAGE_SAVED_MODELS = 'klp_saved_models_v1';
 
 window.dcEntries = [];
 window.modelRates = {};
+window.savedModels = [];
 let undoSnapshot = null;
 let editingEntryId = null;
 let editingGroupOrig = null;
+
+window.hasPendingSync = function hasPendingSync() {
+  try { return localStorage.getItem(STORAGE_PENDING) === '1'; } catch (e) { return false; }
+};
+
+window.setPendingSync = function setPendingSync(flag) {
+  try {
+    if (flag) localStorage.setItem(STORAGE_PENDING, '1');
+    else localStorage.removeItem(STORAGE_PENDING);
+  } catch (e) {}
+};
+
+window.setCloudStatusUI = function setCloudStatusUI(pillText, detailText, isPending = false) {
+  const pill = document.getElementById('cloudStatusBadge');
+  const detail = document.getElementById('cloudDetailText');
+  if (pill) {
+    pill.textContent = pillText;
+    pill.classList.toggle('pending', !!isPending);
+  }
+  if (detail && detailText) detail.textContent = detailText;
+};
 
 function todayStr() {
   const d = new Date();
@@ -473,7 +446,7 @@ function updateUndoUI() {
   if (note) {
     note.textContent = undoSnapshot
       ? `Undo available for: "${undoSnapshot.label}". Click "Undo Last Change" to revert.`
-      : 'Safety active: Cloud Firestore sync + local cache + 1-click Undo + JSON backup.';
+      : 'Safety active: Offline-first storage + auto Cloud sync when online + 1-click Undo.';
   }
 }
 
@@ -488,29 +461,127 @@ window.normalizeLoadedState = function normalizeLoadedState() {
   });
   window.modelRates = mergedRates;
 
+  const activeSet = new Set(window.savedModels.map(normalizeModelKey).filter(Boolean));
   window.dcEntries = window.dcEntries.map(e => {
     const nk = normalizeModelKey(e.model) || e.model;
+    if (nk) activeSet.add(nk);
     if (window.modelRates[nk] === undefined) window.modelRates[nk] = 1;
     return { ...e, model: nk };
   });
+
+  window.savedModels = Array.from(activeSet);
 };
 
 function loadState() {
   try { window.dcEntries = JSON.parse(localStorage.getItem(STORAGE_DC) || '[]'); } catch (e) { window.dcEntries = []; }
   try { window.modelRates = JSON.parse(localStorage.getItem(STORAGE_RATES) || '{}'); } catch (e) { window.modelRates = {}; }
+  try { window.savedModels = JSON.parse(localStorage.getItem(STORAGE_SAVED_MODELS) || '[]'); } catch (e) { window.savedModels = []; }
   window.normalizeLoadedState();
 }
 
 window.saveLocalOnly = function saveLocalOnly() {
-  localStorage.setItem(STORAGE_DC, JSON.stringify(window.dcEntries));
-  localStorage.setItem(STORAGE_RATES, JSON.stringify(window.modelRates));
+  try {
+    localStorage.setItem(STORAGE_DC, JSON.stringify(window.dcEntries));
+    localStorage.setItem(STORAGE_RATES, JSON.stringify(window.modelRates));
+    localStorage.setItem(STORAGE_SAVED_MODELS, JSON.stringify(window.savedModels));
+  } catch (e) {}
 };
 
 function saveState() {
   window.saveLocalOnly();
+  window.setPendingSync(true);
   if (typeof window.pushToCloud === 'function') {
     window.pushToCloud();
+  } else {
+    window.setCloudStatusUI(
+      navigator.onLine ? 'Saved Locally (Pending Cloud)' : 'Offline: Saved on Phone',
+      `Saved ${window.dcEntries.length} entries locally.`,
+      true
+    );
   }
+}
+
+function getActiveModels(sourceEntries = window.dcEntries) {
+  const set = new Set();
+  sourceEntries.forEach(e => {
+    const nk = normalizeModelKey(e.model);
+    if (nk && Number(e.qty || 0) > 0) set.add(nk);
+  });
+  return Array.from(set);
+}
+
+function getSuggestionModels() {
+  const set = new Set();
+  window.dcEntries.forEach(e => {
+    const nk = normalizeModelKey(e.model);
+    if (nk) set.add(nk);
+  });
+  window.savedModels.forEach(m => {
+    const nk = normalizeModelKey(m);
+    if (nk) set.add(nk);
+  });
+  return Array.from(set);
+}
+
+function hideModelDropdown(dropdownId) {
+  const dd = document.getElementById(dropdownId);
+  if (dd) {
+    dd.classList.remove('open');
+    dd.innerHTML = '';
+  }
+}
+
+function onModelInput(inputId, dropdownId) {
+  const input = document.getElementById(inputId);
+  const dd = document.getElementById(dropdownId);
+  if (!input || !dd) return;
+
+  const typed = normalizeModelKey(input.value);
+  if (!typed) {
+    hideModelDropdown(dropdownId);
+    return;
+  }
+
+  const all = getSuggestionModels();
+  const starts = all.filter(m => m.startsWith(typed));
+  const contains = all.filter(m => !m.startsWith(typed) && m.includes(typed));
+  const matches = [...starts, ...contains];
+
+  if (matches.length === 0) {
+    hideModelDropdown(dropdownId);
+    return;
+  }
+
+  dd.innerHTML = matches.map(m =>
+    `<button type="button" class="model-chip" onmousedown="event.preventDefault(); selectModelChip('${inputId}', '${dropdownId}', '${m}')" onclick="selectModelChip('${inputId}', '${dropdownId}', '${m}')">${m}</button>`
+  ).join('');
+  dd.classList.add('open');
+}
+
+function selectModelChip(inputId, dropdownId, model) {
+  const input = document.getElementById(inputId);
+  if (input) input.value = model;
+  hideModelDropdown(dropdownId);
+  if (inputId === 'dcModel') {
+    const qtyEl = document.getElementById('dcQty');
+    if (qtyEl) qtyEl.focus();
+  }
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#dcModelField')) hideModelDropdown('dcModelDropdown');
+  if (!e.target.closest('#editModelField')) hideModelDropdown('editModelDropdown');
+});
+
+function cleanUnusedModels() {
+  const active = new Set(getActiveModels(window.dcEntries));
+  recordUndo('Remove Unused Models');
+  Object.keys(window.modelRates).forEach(k => {
+    if (!active.has(k)) delete window.modelRates[k];
+  });
+  window.savedModels = Array.from(active);
+  saveState();
+  window.renderAll();
 }
 
 function openTab(id, btn) {
@@ -541,15 +612,6 @@ function printBox(boxId) {
   }, 300);
 }
 
-function getAllModels() {
-  const set = new Set(Object.keys(window.modelRates).map(normalizeModelKey).filter(Boolean));
-  window.dcEntries.forEach(e => {
-    const nk = normalizeModelKey(e.model);
-    if (nk) set.add(nk);
-  });
-  return Array.from(set);
-}
-
 function addDcEntry() {
   const date = document.getElementById('dcDate').value || todayStr();
   const dcNo = document.getElementById('dcNo').value.trim() || '-';
@@ -563,6 +625,7 @@ function addDcEntry() {
 
   recordUndo(`Add DC #${dcNo} (${model} - ${qty})`);
   if (window.modelRates[model] === undefined) window.modelRates[model] = 1;
+  if (!window.savedModels.includes(model)) window.savedModels.push(model);
 
   window.dcEntries.push({
     id: 'DC_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -575,6 +638,7 @@ function addDcEntry() {
   saveState();
   document.getElementById('dcModel').value = '';
   document.getElementById('dcQty').value = '';
+  hideModelDropdown('dcModelDropdown');
   window.renderAll();
 }
 
@@ -588,6 +652,7 @@ function startEditEntry(id) {
   document.getElementById('editDcNo').value = entry.dcNo === '-' ? '' : entry.dcNo;
   document.getElementById('editModel').value = entry.model;
   document.getElementById('editQty').value = entry.qty;
+  hideModelDropdown('editModelDropdown');
 
   document.getElementById('editModeBanner').style.display = 'flex';
   document.getElementById('editBannerText').textContent = `Editing: ${entry.date} | DC #${entry.dcNo} | ${entry.model} (${entry.qty})`;
@@ -604,6 +669,7 @@ function cancelEditEntry() {
   document.getElementById('editDcNo').value = '';
   document.getElementById('editModel').value = '';
   document.getElementById('editQty').value = '';
+  hideModelDropdown('editModelDropdown');
   document.getElementById('editModeBanner').style.display = 'none';
   document.getElementById('updateEntryBtn').disabled = true;
   document.getElementById('cancelManageEditBtn').style.display = 'none';
@@ -624,6 +690,7 @@ function updateDcEntryFromManage() {
 
   recordUndo(`Edit DC #${dcNo} (${model})`);
   if (window.modelRates[model] === undefined) window.modelRates[model] = 1;
+  if (!window.savedModels.includes(model)) window.savedModels.push(model);
 
   const idx = window.dcEntries.findIndex(e => e.id === editingEntryId);
   if (idx !== -1) {
@@ -685,7 +752,7 @@ function clearManageFilters() {
 }
 
 function buildMatrixData(sourceEntries = window.dcEntries) {
-  const models = getAllModels();
+  const models = getActiveModels(sourceEntries);
   const groups = new Map();
 
   sourceEntries.forEach(e => {
@@ -721,7 +788,9 @@ function renderMatrixTableInto(containerId, sourceEntries, includeGroupEditBtn) 
     return;
   }
 
-  let html = '<table><thead><tr><th>S.No</th><th>Date</th><th>DC No</th>';
+  const densityClass = models.length >= 18 ? 'print-ultra-dense' : (models.length >= 10 ? 'print-dense' : '');
+
+  let html = `<table class="${densityClass}"><thead><tr><th>S.No</th><th>Date</th><th>DC No</th>`;
   models.forEach(m => { html += `<th>${m}</th>`; });
   html += '<th>Day / DC Total</th>';
   if (includeGroupEditBtn) html += '<th class="no-print">Action</th>';
@@ -752,7 +821,6 @@ function renderMatrixTableInto(containerId, sourceEntries, includeGroupEditBtn) 
 }
 
 function renderMatrix() {
-  document.getElementById('modelSuggestions').innerHTML = getAllModels().map(m => `<option value="${m}">`).join('');
   renderMatrixTableInto('matrixContainer', window.dcEntries, false);
 }
 
@@ -817,7 +885,7 @@ function addModalItemRow(model = '', qty = '') {
   const div = document.createElement('div');
   div.className = 'modal-item-row';
   div.innerHTML = `
-    <input type="text" class="m-model" list="modelSuggestions" placeholder="Model" value="${model}" style="flex:1.2;">
+    <input type="text" class="m-model" placeholder="Model" value="${model}" style="flex:1.2;">
     <input type="number" class="m-qty" min="1" step="1" placeholder="Qty" value="${qty}" style="flex:1;">
     <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">X</button>
   `;
@@ -845,6 +913,7 @@ function saveMatrixGroupEdit() {
       return;
     }
     if (window.modelRates[model] === undefined) window.modelRates[model] = 1;
+    if (!window.savedModels.includes(model)) window.savedModels.push(model);
     updatedItems.push({
       id: 'DC_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       date: newDate,
@@ -871,7 +940,7 @@ function saveMatrixGroupEdit() {
 }
 
 function renderRatesList() {
-  const models = getAllModels();
+  const models = getActiveModels(window.dcEntries);
   const box = document.getElementById('ratesList');
   if (models.length === 0) {
     box.innerHTML = '<div style="color:#64748b;font-size:13px;">Add DC entries first to set rates per model.</div>';
@@ -1058,7 +1127,7 @@ function exportInvoiceCSV() {
 }
 
 function exportRatesCSV() {
-  const models = getAllModels();
+  const models = getActiveModels(window.dcEntries);
   if (models.length === 0) { alert('No model rates to export.'); return; }
   let csv = csvRow(['Model', 'Rate (Rs.)']);
   models.forEach(m => { csv += csvRow([m, Number(window.modelRates[m] ?? 1).toFixed(2)]); });
@@ -1073,14 +1142,144 @@ window.renderAll = function renderAll() {
   updateUndoUI();
 };
 
-window.addEventListener('DOMContentLoaded', () => {
+function initAppImmediate() {
   loadState();
   const t = todayStr();
-  document.getElementById('dcDate').value = t;
-  document.getElementById('invDate').value = t;
-  document.getElementById('editDate').value = t;
+  if (document.getElementById('dcDate')) document.getElementById('dcDate').value = t;
+  if (document.getElementById('invDate')) document.getElementById('invDate').value = t;
+  if (document.getElementById('editDate')) document.getElementById('editDate').value = t;
   window.renderAll();
-});
+  window.setCloudStatusUI(
+    window.hasPendingSync() ? 'Offline: Pending Sync' : (navigator.onLine ? 'Cloud: Synced' : 'Offline: Saved on Phone'),
+    `Local entries ready: ${window.dcEntries.length}.`,
+    window.hasPendingSync() || !navigator.onLine
+  );
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initAppImmediate);
+} else {
+  initAppImmediate();
+}
+</script>
+
+<script type="module">
+try {
+  const { initializeApp } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js");
+  const { getFirestore, doc, getDoc, setDoc, onSnapshot } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBowRtGQr494qcG1ffjTprP43ebpdi0xgE",
+    authDomain: "klp-dc-matrix.firebaseapp.com",
+    projectId: "klp-dc-matrix",
+    storageBucket: "klp-dc-matrix.firebasestorage.app",
+    messagingSenderId: "72870530181",
+    appId: "1:72870530181:web:4105bd05dc59d7d2ff6dec",
+    measurementId: "G-RVSFP8TMGD"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const stateDocRef = doc(db, "klp_dc_billing_app", "main_state");
+
+  let isRemoteUpdating = false;
+  let isPushing = false;
+
+  window.pushToCloud = async function pushToCloud() {
+    window.setPendingSync(true);
+    if (!navigator.onLine) {
+      window.setCloudStatusUI(
+        "Offline: Saved on Phone",
+        `Saved ${window.dcEntries.length} entries locally. Will auto-sync when online.`,
+        true
+      );
+      return;
+    }
+    if (isPushing) return;
+    isPushing = true;
+    try {
+      window.setCloudStatusUI("Cloud: Saving...", "Syncing entries to Firestore...", true);
+      await setDoc(stateDocRef, {
+        dcEntries: window.dcEntries,
+        modelRates: window.modelRates,
+        updatedAt: new Date().toISOString()
+      });
+      window.setPendingSync(false);
+      isPushing = false;
+      window.setCloudStatusUI("Cloud: Synced", `Project: klp-dc-matrix — Synced ${window.dcEntries.length} entries at ${new Date().toLocaleTimeString()}`, false);
+    } catch (err) {
+      isPushing = false;
+      window.setCloudStatusUI("Offline: Pending Sync", `Saved on phone (${window.dcEntries.length} entries). Will retry automatically.`, true);
+    }
+  };
+
+  window.syncFromCloud = async function syncFromCloud(forceOverwrite = false) {
+    if (window.hasPendingSync() && !forceOverwrite) {
+      if (navigator.onLine) await window.pushToCloud();
+      else window.setCloudStatusUI("Offline: Saved on Phone", `Unsynced offline entries on phone (${window.dcEntries.length}).`, true);
+      return;
+    }
+    if (!navigator.onLine) {
+      window.setCloudStatusUI("Offline: Saved on Phone", `Showing ${window.dcEntries.length} saved entries from device.`, true);
+      return;
+    }
+    try {
+      const snap = await getDoc(stateDocRef);
+      if (snap.exists()) {
+        const data = snap.data();
+        isRemoteUpdating = true;
+        window.dcEntries = Array.isArray(data.dcEntries) ? data.dcEntries : [];
+        window.modelRates = (data.modelRates && typeof data.modelRates === "object") ? data.modelRates : {};
+        window.normalizeLoadedState();
+        window.saveLocalOnly();
+        window.setPendingSync(false);
+        window.renderAll();
+        isRemoteUpdating = false;
+        window.setCloudStatusUI("Cloud: Synced", `Project: klp-dc-matrix — Loaded ${window.dcEntries.length} entries from cloud.`, false);
+      } else {
+        await window.pushToCloud();
+      }
+    } catch (err) {
+      isRemoteUpdating = false;
+      window.setCloudStatusUI("Offline: Local Data", `Using ${window.dcEntries.length} local entries.`, true);
+    }
+  };
+
+  if (window.hasPendingSync() && navigator.onLine) window.pushToCloud();
+  else window.syncFromCloud(false);
+
+  window.addEventListener("online", () => {
+    if (window.hasPendingSync()) window.pushToCloud();
+    else window.syncFromCloud(false);
+  });
+
+  window.addEventListener("offline", () => {
+    window.setCloudStatusUI(
+      window.hasPendingSync() ? "Offline: Pending Sync" : "Offline Mode",
+      "No network. Entries are saved safely on phone and auto-sync when online.",
+      true
+    );
+  });
+
+  onSnapshot(stateDocRef, (snap) => {
+    if (!snap.exists() || isRemoteUpdating || window.hasPendingSync()) return;
+    const data = snap.data();
+    const remoteJson = JSON.stringify({ dcEntries: data.dcEntries || [], modelRates: data.modelRates || {} });
+    const localJson = JSON.stringify({ dcEntries: window.dcEntries, modelRates: window.modelRates });
+    if (remoteJson !== localJson) {
+      isRemoteUpdating = true;
+      window.dcEntries = Array.isArray(data.dcEntries) ? data.dcEntries : [];
+      window.modelRates = (data.modelRates && typeof data.modelRates === "object") ? data.modelRates : {};
+      window.normalizeLoadedState();
+      window.saveLocalOnly();
+      window.renderAll();
+      isRemoteUpdating = false;
+      window.setCloudStatusUI("Cloud: Live Synced", `Project: klp-dc-matrix — Updated at ${new Date().toLocaleTimeString()}`, false);
+    }
+  });
+} catch (err) {
+  window.setCloudStatusUI("Local Mode", "Running in local/offline mode.", true);
+}
 </script>
 </body>
 </html>
