@@ -147,7 +147,7 @@
         <input type="text" id="dcNo" placeholder="e.g. 53" onkeydown="handleDcEnter(event)">
       </div>
       <div class="field">
-        <label>Model Code (Type e.g. B to see matching models)</label>
+        <label>Model Code (Type first letter/number for suggestions)</label>
         <input type="text" id="dcModel" list="modelSuggestionsList" autocomplete="off" placeholder="e.g. BU33, BC22" oninput="syncModelSuggestions()" onkeydown="handleDcEnter(event)">
         <datalist id="modelSuggestionsList"></datalist>
       </div>
@@ -511,8 +511,16 @@ function findCloseExistingModel(candidate) {
 function syncModelSuggestions() {
   const dl = document.getElementById('modelSuggestionsList');
   if (!dl) return;
+  const typedPrefix = normalizeModelKey(document.getElementById('dcModel')?.value || '');
   const all = getAllKnownModels();
-  dl.innerHTML = all.map(m => `<option value="${m}"></option>`).join('');
+  const ordered = typedPrefix
+    ? [
+        ...all.filter(m => m.startsWith(typedPrefix)),
+        ...all.filter(m => !m.startsWith(typedPrefix) && m.includes(typedPrefix)),
+        ...all.filter(m => !m.startsWith(typedPrefix) && !m.includes(typedPrefix))
+      ]
+    : all;
+  dl.innerHTML = ordered.map(m => `<option value="${m}"></option>`).join('');
 }
 
 function csvRow(arr) {
@@ -853,7 +861,7 @@ function printBox(boxId) {
 }
 
 function getAllKnownModels() {
-  const set = new Set(Object.keys(modelRates).map(normalizeModelKey).filter(Boolean));
+  const set = new Set();
   dcEntries.forEach(e => {
     const nk = normalizeModelKey(e.model);
     if (nk) set.add(nk);
@@ -863,6 +871,10 @@ function getAllKnownModels() {
       const nk = normalizeModelKey(e.model);
       if (nk) set.add(nk);
     });
+  });
+  Object.keys(modelRates).forEach(k => {
+    const nk = normalizeModelKey(k);
+    if (nk) set.add(nk);
   });
   return Array.from(set);
 }
