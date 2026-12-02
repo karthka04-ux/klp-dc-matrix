@@ -126,7 +126,7 @@
   <div class="sheet-bar">
     <div>
       <div class="sheet-info" id="activeSheetLabel">Active DC Sheet: 1st Sheet</div>
-      <div class="sheet-sub" id="activeSheetSub">Auto date + custom date supported; auto-numbered sheets (1st, 2nd, 3rd, 4th...) stay separate until "New DC Sheet".</div>
+      <div class="sheet-sub" id="activeSheetSub">Firebase cloud sync enabled (klp-dc-matrix); auto-numbered sheets stay separate until "New DC Sheet".</div>
     </div>
     <div class="action-group">
       <button type="button" class="btn btn-muted btn-sm" onclick="setDcDateToday()">Today Date</button>
@@ -254,7 +254,7 @@
       </div>
     </div>
     <div class="safety-note" id="safetyStatusText">
-      Safety active: Accidental deletes/edits can be undone with 1 click; download JSON backup regularly for extra safety.
+      Safety active: Synced with Firebase &amp; local storage; undo available for accidental edits/deletes.
     </div>
   </div>
 
@@ -381,7 +381,24 @@
   </div>
 </div>
 
-<script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBowRtGQr494qcG1ffjTprP43ebpdi0xgE",
+  authDomain: "klp-dc-matrix.firebaseapp.com",
+  projectId: "klp-dc-matrix",
+  storageBucket: "klp-dc-matrix.firebasestorage.app",
+  messagingSenderId: "72870530181",
+  appId: "1:72870530181:web:4105bd05dc59d7d2ff6dec",
+  measurementId: "G-RVSFP8TMGD"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const cloudDocRef = doc(db, "klp_dc_billing_data", "main_state");
+
 const STORAGE_DC = 'klp_dc_entries_v1';
 const STORAGE_SHEETS = 'klp_dc_sheets_archive_v1';
 const STORAGE_ACTIVE_META = 'klp_dc_active_meta_v1';
@@ -397,6 +414,7 @@ let undoSnapshot = null;
 let editingEntryId = null;
 let editingGroupOrig = null;
 let isAddingLock = false;
+let suppressCloudPush = false;
 
 function todayStr() {
   const d = new Date();
@@ -567,7 +585,7 @@ function updateUndoUI() {
   if (note) {
     note.textContent = undoSnapshot
       ? `Undo available for: "${undoSnapshot.label}". Click "Undo Last Change" to revert.`
-      : 'Safety active: Accidental deletes/edits can be undone with 1 click; download JSON backup regularly for extra safety.';
+      : 'Safety active: Synced with Firebase & local storage; undo available for accidental edits/deletes.';
   }
 }
 
@@ -591,19 +609,14 @@ function sanitizeEntries(list) {
   return out;
 }
 
-function loadState() {
-  try { dcEntries = JSON.parse(localStorage.getItem(STORAGE_DC) || '[]'); } catch (e) { dcEntries = []; }
-  try { savedSheets = JSON.parse(localStorage.getItem(STORAGE_SHEETS) || '[]'); } catch (e) { savedSheets = []; }
-  try { savedInvoices = JSON.parse(localStorage.getItem(STORAGE_INVOICES) || '[]'); } catch (e) { savedInvoices = []; }
-  try { modelRates = JSON.parse(localStorage.getItem(STORAGE_RATES) || '{}'); } catch (e) { modelRates = {}; }
-  try {
-    const meta = JSON.parse(localStorage.getItem(STORAGE_ACTIVE_META) || 'null');
-    if (meta && meta.id) activeSheetMeta = meta;
-  } catch (e) {}
-
-  if (!Array.isArray(savedSheets)) savedSheets = [];
-  if (!Array.isArray(savedInvoices)) savedInvoices = [];
-  if (!modelRates || typeof modelRates !== 'object') modelRates = {};
+function applyRawDataset(raw) {
+  dcEntries = Array.isArray(raw.dcEntries) ? raw.dcEntries : [];
+  savedSheets = Array.isArray(raw.savedSheets) ? raw.savedSheets : [];
+  savedInvoices = Array.isArray(raw.savedInvoices) ? raw.savedInvoices : [];
+  modelRates = (raw.modelRates && typeof raw.modelRates === 'object') ? raw.modelRates : {};
+  if (raw.activeSheetMeta && raw.activeSheetMeta.id) {
+    activeSheetMeta = raw.activeSheetMeta;
+  }
 
   const mergedRates = {};
   Object.entries(modelRates).forEach(([k, v]) => {
@@ -639,12 +652,93 @@ function loadState() {
   });
 }
 
-function saveState() {
+function loadState() {
+  let rawDc = [];
+  let rawSheets = [];
+  let rawInvoices = [];
+  let rawRates = {};
+  let rawMeta = null;
+  try { rawDc = JSON.parse(localStorage.getItem(STORAGE_DC) || '[]'); } catch (e) {}
+  try { rawSheets = JSON.parse(localStorage.getItem(STORAGE_SHEETS) || '[]'); } catch (e) {}
+  try { rawInvoices = JSON.parse(localStorage.getItem(STORAGE_INVOICES) || '[]'); } catch (e) {}
+  try { rawRates = JSON.parse(localStorage.getItem(STORAGE_RATES) || '{}'); } catch (e) {}
+  try { rawMeta = JSON.parse(localStorage.getItem(STORAGE_ACTIVE_META) || 'null'); } catch (e) {}
+
+  applyRawDataset({
+    dcEntries: rawDc,
+    savedSheets: rawSheets,
+    savedInvoices: rawInvoices,
+    modelRates: rawRates,
+    activeSheetMeta: rawMeta
+  });
+}
+
+function writeLocalOnly() {
   localStorage.setItem(STORAGE_DC, JSON.stringify(dcEntries));
   localStorage.setItem(STORAGE_SHEETS, JSON.stringify(savedSheets));
   localStorage.setItem(STORAGE_ACTIVE_META, JSON.stringify(activeSheetMeta));
   localStorage.setItem(STORAGE_INVOICES, JSON.stringify(savedInvoices));
   localStorage.setItem(STORAGE_RATES, JSON.stringify(modelRates));
+}
+
+async function pushCloudState() {
+  if (suppressCloudPush) return;
+  try {
+    await setDoc(cloudDocRef, {
+      updatedAt: new Date().toISOString(),
+      activeSheetMeta,
+      dcEntries,
+      savedSheets,
+      savedInvoices,
+      modelRates
+    });
+  } catch (err) {
+    console.warn('Firebase sync pending:', err);
+  }
+}
+
+async function syncFromCloudOnStartup() {
+  try {
+    const snap = await getDoc(cloudDocRef);
+    if (snap.exists()) {
+      const cloudData = snap.data() || {};
+      const hasCloudContent =
+        (Array.isArray(cloudData.dcEntries) && cloudData.dcEntries.length > 0) ||
+        (Array.isArray(cloudData.savedSheets) && cloudData.savedSheets.length > 0) ||
+        (Array.isArray(cloudData.savedInvoices) && cloudData.savedInvoices.length > 0) ||
+        (cloudData.modelRates && Object.keys(cloudData.modelRates).length > 0);
+
+      const hasLocalContent =
+        dcEntries.length > 0 ||
+        savedSheets.length > 0 ||
+        savedInvoices.length > 0 ||
+        Object.keys(modelRates).length > 0;
+
+      if (hasCloudContent) {
+        suppressCloudPush = true;
+        applyRawDataset(cloudData);
+        writeLocalOnly();
+        suppressCloudPush = false;
+        renderAll();
+      } else if (hasLocalContent) {
+        await pushCloudState();
+      }
+    } else if (
+      dcEntries.length > 0 ||
+      savedSheets.length > 0 ||
+      savedInvoices.length > 0 ||
+      Object.keys(modelRates).length > 0
+    ) {
+      await pushCloudState();
+    }
+  } catch (err) {
+    console.warn('Cloud fetch skipped:', err);
+  }
+}
+
+function saveState() {
+  writeLocalOnly();
+  pushCloudState();
 }
 
 function persistActiveSheetToArchive() {
@@ -1201,12 +1295,18 @@ function renderSavedArchives() {
             <span style="font-size:11px;color:#475569;">DC Nos: ${(inv.dcNos || []).join(', ') || '-'} | Grand Total: Rs. ${Number(inv.grand || 0).toFixed(2)}</span>
           </div>
           <div class="action-group">
-            <button type="button" class="btn btn-danger" onclick="savedInvoices.splice(${idx}, 1); saveState(); renderSavedArchives();">Delete</button>
+            <button type="button" class="btn btn-danger" onclick="deleteSavedInvoiceAt(${idx})">Delete</button>
           </div>
         </div>
       `).join('');
     }
   }
+}
+
+function deleteSavedInvoiceAt(idx) {
+  savedInvoices.splice(idx, 1);
+  saveState();
+  renderSavedArchives();
 }
 
 function renderManagePage() {
@@ -1464,15 +1564,10 @@ function importBackupJSON(ev) {
     try {
       const data = JSON.parse(reader.result);
       recordUndo('Restore JSON Backup');
-      if (Array.isArray(data.dcEntries)) dcEntries = data.dcEntries;
-      if (Array.isArray(data.savedSheets)) savedSheets = data.savedSheets;
-      if (Array.isArray(data.savedInvoices)) savedInvoices = data.savedInvoices;
-      if (data.activeSheetMeta && data.activeSheetMeta.id) activeSheetMeta = data.activeSheetMeta;
-      if (data.modelRates && typeof data.modelRates === 'object') modelRates = data.modelRates;
-      loadState();
+      applyRawDataset(data);
       saveState();
       renderAll();
-      alert('Backup restored.');
+      alert('Backup restored and synced to Firebase.');
     } catch (e) {
       alert('Invalid JSON file.');
     }
@@ -1553,13 +1648,53 @@ function renderAll() {
   updateUndoUI();
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+window.openTab = openTab;
+window.setDcDateToday = setDcDateToday;
+window.manualSaveCurrentSheet = manualSaveCurrentSheet;
+window.startNewDcSheet = startNewDcSheet;
+window.loadSavedSheetAsActive = loadSavedSheetAsActive;
+window.deleteSavedSheet = deleteSavedSheet;
+window.saveCurrentInvoiceRecord = saveCurrentInvoiceRecord;
+window.startNewInvoice = startNewInvoice;
+window.loadPreviousMonthInvoice = loadPreviousMonthInvoice;
+window.setInvoiceMonth = setInvoiceMonth;
+window.clearInvoiceDates = clearInvoiceDates;
+window.exportInvoiceCSV = exportInvoiceCSV;
+window.printBox = printBox;
+window.undoLastChange = undoLastChange;
+window.exportBackupJSON = exportBackupJSON;
+window.importBackupJSON = importBackupJSON;
+window.exportMatrixCSV = exportMatrixCSV;
+window.renderManagePage = renderManagePage;
+window.setManageCurrentMonth = setManageCurrentMonth;
+window.setManageLastMonth = setManageLastMonth;
+window.clearManageFilters = clearManageFilters;
+window.cancelEditEntry = cancelEditEntry;
+window.updateDcEntryFromManage = updateDcEntryFromManage;
+window.deleteDcEntry = deleteDcEntry;
+window.startEditEntry = startEditEntry;
+window.exportFilteredMatrixCSV = exportFilteredMatrixCSV;
+window.exportFilteredLogCSV = exportFilteredLogCSV;
+window.exportRatesCSV = exportRatesCSV;
+window.updateRate = updateRate;
+window.openMatrixEditModal = openMatrixEditModal;
+window.addModalItemRow = addModalItemRow;
+window.closeMatrixEditModal = closeMatrixEditModal;
+window.saveMatrixGroupEdit = saveMatrixGroupEdit;
+window.deleteSavedInvoiceAt = deleteSavedInvoiceAt;
+window.handleDcEnter = handleDcEnter;
+window.addDcEntry = addDcEntry;
+window.syncModelSuggestions = syncModelSuggestions;
+window.renderInvoice = renderInvoice;
+
+window.addEventListener('DOMContentLoaded', async () => {
   loadState();
   const t = todayStr();
   document.getElementById('dcDate').value = t;
   document.getElementById('invDate').value = t;
   document.getElementById('editDate').value = t;
   renderAll();
+  await syncFromCloudOnStartup();
 });
 </script>
 </body>
